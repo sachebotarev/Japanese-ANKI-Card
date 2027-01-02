@@ -1,0 +1,45 @@
+<!-- Перевод->Слово · Лицевая сторона -->
+<div>{{Перевод}}</div>
+
+<!-- Примеры -->
+<hr class="jp-divider" id="example">
+<div class="example jp-pairs">
+  <div>{{Пример без слова}}</div>
+  <div>{{Пример перевод}}</div>
+</div>
+
+<!-- Иллюстрация -->
+<div class="media">
+  <div class="picture">{{Картинка}}</div>
+</div>
+
+<!-- Каждый пример раскрывает только свой перевод. Разметка слова сохраняется. -->
+<script>
+(function () {
+  var blocks = document.querySelectorAll('.jp-pairs');
+  var block = blocks[blocks.length - 1];
+  if (!block || block.children.length !== 2) return;
+
+  // В обоих полях строки разделены тегом br.
+  function lines(field) {
+    return field.innerHTML.split(/<br\s*\/?>/i);
+  }
+
+  var examples = lines(block.children[0]);
+  var translations = lines(block.children[1]);
+  if (examples.length !== translations.length || examples.length !== 3) return;
+
+  var rows = document.createDocumentFragment();
+  examples.forEach(function (example, index) {
+    var row = document.createElement('details');
+    var sentence = document.createElement('summary');
+    var translation = document.createElement('div');
+    row.className = sentence.className = 'tappable';
+    sentence.innerHTML = example;
+    translation.innerHTML = translations[index];
+    row.append(sentence, translation);
+    rows.appendChild(row);
+  });
+  block.replaceChildren(rows);
+})();
+</script>

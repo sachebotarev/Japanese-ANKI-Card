@@ -1,0 +1,161 @@
+<!-- Перевод->Слово · Оборот -->
+<div class="jp-review">
+  <div class="answer-side jp-reading">
+    <!-- Слово и чтение. В задании на ввод сохраняется проверка ответа. -->
+    <div class="jp-heading">
+      <div class="word">{{Слово}}</div>
+      {{#Чтение}}<div class="reveal">{{Чтение}}</div>{{/Чтение}}
+    </div>
+    <div>{{Перевод}}</div>
+
+    <!-- Примеры. Если число строк не совпало, показываем оба поля целиком. -->
+    <hr class="jp-divider" id="example">
+    <div class="example jp-pairs">
+      <div>{{Пример}}</div>
+      <div>{{Пример перевод}}</div>
+    </div>
+
+    <!-- Место кнопок на компьютере -->
+    <span class="jp-slot"></span>
+    <div class="picture">{{Картинка}}</div>
+
+    {{#Заметки}}
+      {{^Картинка}}<hr class="jp-divider" id="note">{{/Картинка}}
+      <details class="note tappable">
+        <summary class="tappable">Заметки</summary>
+        <div>{{Заметки}}</div>
+      </details>
+    {{/Заметки}}
+  </div>
+
+  <!-- На телефоне кнопки остаются под текстом -->
+  <div class="jp-audio tappable">
+    <!-- Пустые участки панели принимают касания без переворота. -->
+    <button type="button" class="jp-shield tappable" tabindex="-1" aria-hidden="true"
+            onclick="event.preventDefault(); event.stopPropagation();"
+            ontouchend="event.preventDefault(); event.stopPropagation();"></button>
+    <div class="jp-keys tappable">{{Произношение}}</div>
+  </div>
+</div>
+
+<!-- Каждый пример раскрывает только свой перевод. Разметка слова сохраняется. -->
+<script>
+(function () {
+  var blocks = document.querySelectorAll('.jp-pairs');
+  var block = blocks[blocks.length - 1];
+  if (!block || block.children.length !== 2) return;
+
+  // В обоих полях строки разделены тегом br.
+  function lines(field) {
+    return field.innerHTML.split(/<br\s*\/?>/i);
+  }
+
+  var examples = lines(block.children[0]);
+  var translations = lines(block.children[1]);
+  if (examples.length !== translations.length || examples.length !== 3) return;
+
+  var rows = document.createDocumentFragment();
+  examples.forEach(function (example, index) {
+    var row = document.createElement('details');
+    var sentence = document.createElement('summary');
+    var translation = document.createElement('div');
+    row.className = sentence.className = 'tappable';
+    sentence.innerHTML = example;
+    translation.innerHTML = translations[index];
+    row.append(sentence, translation);
+    rows.appendChild(row);
+  });
+  block.replaceChildren(rows);
+})();
+</script>
+
+<!-- Служебный блок. Одинаков на всех сторонах со звуком.
+     Размеры и отступы меняются в разделе «Стили», пункт 1. -->
+<script>
+(function () {
+  // Убираем обработчики предыдущей карточки.
+  if (window.jpAudioCleanup) window.jpAudioCleanup();
+
+  var panels = document.querySelectorAll('.jp-review');
+  var panel = panels[panels.length - 1];
+  if (!panel) return;
+
+  var audio = panel.querySelector('.jp-audio');
+  if (!panel.closest('.mobile')) {
+    panel.querySelector('.jp-slot').replaceWith(audio);
+    return;
+  }
+
+  // Не передаём движение всей странице у верхнего и нижнего края.
+  // Одиночные касания, кнопки и масштабирование остаются доступными.
+  var reading = panel.querySelector('.jp-reading');
+  var lastY;
+  panel.addEventListener('touchstart', function (event) {
+    lastY = event.touches[0].clientY;
+  }, { passive: true });
+
+  panel.addEventListener('touchmove', function (event) {
+    if (event.touches.length !== 1 || !event.cancelable) return;
+    var y = event.touches[0].clientY;
+    var movement = y - lastY;
+    lastY = y;
+    var bottom = reading.scrollHeight - reading.clientHeight;
+    if (!reading.contains(event.target) ||
+        (movement > 0 && reading.scrollTop <= 0) ||
+        (movement < 0 && reading.scrollTop >= bottom - 1)) {
+      event.preventDefault();
+    }
+  }, { passive: false });
+
+  // На телефоне оставляем под текст всё место выше кнопок.
+  var view = window.visualViewport;
+
+  function fit() {
+    var landscape = window.innerWidth > Math.min(screen.height, screen.width) + 10;
+    var full = landscape
+      ? Math.min(screen.height, screen.width)
+      : Math.max(screen.height, screen.width);
+    var setting = landscape ? '--landscape-reserve' : '--portrait-reserve';
+    var reserve = parseFloat(getComputedStyle(panel).getPropertyValue(setting));
+
+    // AnkiMobile иногда сообщает высоту всей страницы, включая прокрутку.
+    var limit = full - reserve;
+    var visible = view ? view.height : window.innerHeight;
+    var available = Math.min(visible || limit, limit);
+    var padding = Math.max(12, Math.min(18, available * 0.023));
+    var height = Math.floor(available - (audio.offsetHeight || 66) - 2 * padding);
+    panel.style.setProperty('--jp-reading', Math.max(80, height) + 'px');
+  }
+
+  // Подгоняем картинку под оставшееся место при закрытых переводах.
+  // Раскрытие перевода не уменьшает иллюстрацию.
+  function fitPicture() {
+    var area = panel.querySelector('.answer-side');
+    var picture = area.querySelector('.picture');
+    if (!picture || area.querySelector('.jp-pairs details[open]')) return;
+    var top = picture.getBoundingClientRect().top - area.getBoundingClientRect().top;
+    var room = area.clientHeight - top - area.scrollTop - 8;
+    picture.style.setProperty('--jp-room', Math.max(150, room) + 'px');
+  }
+
+  fit();
+  fitPicture();
+  var layout = window.ResizeObserver && new ResizeObserver(fitPicture);
+  if (layout) {
+    layout.observe(panel.querySelector('.answer-side'));
+    layout.observe(panel.querySelector('.jp-pairs'));
+  }
+  var watcher = window.ResizeObserver && new ResizeObserver(fit);
+  if (watcher) watcher.observe(audio);
+  window.addEventListener('resize', fit);
+  if (view) view.addEventListener('resize', fit);
+
+  window.jpAudioCleanup = function () {
+    if (layout) layout.disconnect();
+    if (watcher) watcher.disconnect();
+    window.removeEventListener('resize', fit);
+    if (view) view.removeEventListener('resize', fit);
+    window.jpAudioCleanup = null;
+  };
+})();
+</script>

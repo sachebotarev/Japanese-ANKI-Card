@@ -1,0 +1,272 @@
+/* 1. НАСТРОЙКИ ДЛЯ ВСЕХ ЧЕТЫРЁХ ШАБЛОНОВ
+   Меняйте значения справа. Размеры задаются в px.
+   Правила с .mobile действуют только на телефонах и планшетах. */
+.card {
+  --divider-opacity: 0.32; /* Яркость линий от 0 до 1 */
+  --divider-gap: 7.5px;    /* Отступ по обе стороны линии перед примерами */
+  --text-size: 20px;        /* Основной текст */
+  --word-size: 30px;        /* Японское слово */
+  --example-size: 18px;     /* Примеры и их переводы */
+  --hint-size: 18px;        /* Подсказка */
+  --hint-open-size: 22px;   /* Раскрытая подсказка */
+  --answer-reading-size: 18px; /* Чтение под словом на обороте */
+  --reading-size: 12px;     /* Скрытое чтение */
+  --blur: 6px;              /* Размытие. Для отключения поставьте 0px */
+  --highlight: red;         /* Изучаемое слово в примерах */
+  --picture-height: 300px;  /* Максимальная высота картинки */
+
+  /* Мобильная версия */
+  --note-size: 16px;        /* Заметки на обороте */
+  --note-spacing: 1.4;      /* Межстрочный интервал заметок */
+  --play-size: 36px;        /* Размер значка воспроизведения */
+  --tap-guard: 12px;       /* Защита сверху и снизу панели */
+  --tap-size: 44px;         /* Область нажатия вокруг значка */
+  --play-gap: 8px;          /* Расстояние между кнопками */
+  --audio-gap: 4px;         /* Отступ над кнопками */
+  --portrait-reserve: 176px;  /* Место для панелей Anki по вертикали */
+  --landscape-reserve: 125px; /* То же при повороте телефона */
+}
+
+/* 2. ТЕКСТ И ИЛЛЮСТРАЦИИ */
+.card {
+  font-family: Arial, sans-serif;
+  font-size: var(--text-size);
+  line-height: 1.5;
+  text-align: center;
+  color: black;
+  background-color: white;
+}
+
+.word {
+  font-size: var(--word-size);
+}
+
+.example {
+  width: 96%;
+  margin: 0 auto;
+  text-align: left;
+  font-size: var(--example-size);
+  font-weight: 200;
+}
+
+.study-word {
+  color: var(--highlight);
+}
+
+.picture img {
+  max-height: var(--picture-height);
+  width: auto;
+}
+
+.mobile .answer-side .note {
+  font-size: var(--note-size);
+  line-height: var(--note-spacing);
+}
+
+/* 3. ПОДСКАЗКА И ЧТЕНИЕ
+   Класс N берётся из поля «Показать фуригану».
+   На обороте чтение всегда открыто. */
+.prompt {
+  color: green;
+  font-size: var(--hint-size);
+}
+
+.N {
+  font-size: var(--reading-size);
+  font-weight: 300;
+}
+
+.blur,
+.N {
+  filter: blur(var(--blur));
+  transition: filter 0.2s ease-in-out;
+}
+
+.blur:hover,
+.N:hover {
+  filter: blur(0);
+}
+
+.blur:hover {
+  font-size: var(--hint-open-size);
+}
+
+.answer-side .reveal {
+  font-size: var(--answer-reading-size);
+  filter: none;
+}
+
+/* 4. МОБИЛЬНАЯ ПРОКРУТКА
+   Высоту текста рассчитывает скрипт в конце каждой стороны со звуком.
+   Панель звука остаётся вне прокручиваемой области. */
+/* На сторонах со звуком прокрутка заканчивается у границы текста. */
+html.mobile:has(.jp-review),
+html:has(.mobile .jp-review),
+.mobile body:has(.jp-review),
+body.mobile:has(.jp-review) {
+  overscroll-behavior-y: none;
+}
+
+.mobile .jp-break {
+  display: none;
+}
+
+.mobile .jp-review > .jp-reading {
+  height: var(--jp-reading, min(125vw, 55vh));
+  overflow-y: auto;
+  overscroll-behavior-y: none;
+  overflow-anchor: none;
+  scrollbar-width: none;
+}
+
+.mobile .jp-reading::-webkit-scrollbar {
+  display: none;
+  width: 0;
+}
+
+/* 5. МОБИЛЬНЫЕ КНОПКИ ЗВУКА */
+.mobile .jp-audio,
+.mobile .jp-keys {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile .jp-review > .jp-audio {
+  position: relative;
+  background: transparent;
+  box-sizing: content-box;
+  height: var(--tap-size);
+  padding: var(--audio-gap) 0 0;
+}
+
+.mobile .jp-keys {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  gap: var(--play-gap);
+}
+
+.mobile .jp-keys:empty {
+  display: none;
+}
+
+/* Невидимая кнопка закрывает всю ширину экрана под значками звука.
+   На компьютере она отключена. */
+.jp-shield {
+  display: none;
+}
+
+.mobile .jp-audio > .jp-shield {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  top: calc(0px - var(--tap-guard));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  max-width: none;
+  height: calc(100% + 2 * var(--tap-guard));
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  appearance: none;
+  box-shadow: none;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile .jp-keys > * {
+  pointer-events: auto;
+  position: relative;
+  z-index: 1;
+  margin: 0 !important;
+  flex-shrink: 0;
+}
+
+.mobile .jp-audio a,
+.mobile .jp-audio .replay-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  width: var(--tap-size);
+  height: var(--tap-size);
+}
+
+.mobile .jp-audio svg,
+.mobile .jp-audio img {
+  width: var(--play-size) !important;
+  height: var(--play-size) !important;
+}
+
+/* 6. ПРИМЕРЫ НА ОБЕИХ СТОРОНАХ И КОМПАКТНЫЙ ОБОРОТ. Чтение под словом. */
+.jp-heading {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.jp-pairs {
+  width: 96%;
+  margin: 0 auto;
+}
+
+.jp-pairs summary,
+.answer-side summary {
+  cursor: pointer;
+  padding: 3px 0;
+}
+
+.jp-pairs summary::marker,
+.answer-side summary::marker {
+  font-size: 0.75em;
+  color: #888;
+}
+
+.jp-pairs details > div {
+  padding: 0 0 5px 1em;
+  opacity: 0.85;
+}
+
+.answer-side .picture img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.answer-side .note {
+  margin: 0 auto 16px;
+  width: 96%;
+  text-align: left;
+}
+
+.answer-side .note summary {
+  text-align: center;
+  font-weight: 600;
+}
+
+.mobile .answer-side .picture img {
+  max-height: min(var(--picture-height), var(--jp-room, 300px));
+}
+
+/* 7. РАЗДЕЛИТЕЛИ НА ОБЕИХ СТОРОНАХ
+   Цвет линии следует за цветом текста в светлой и тёмной темах. */
+hr.jp-divider {
+  width: 100%;
+  height: 0;
+  border: 0;
+  border-top: 1px solid currentColor;
+  opacity: var(--divider-opacity);
+  margin: 4px auto;
+}
+
+hr.jp-divider#example {
+  margin: var(--divider-gap) auto;
+}
+
+/* Вместо линий вокруг иллюстрации оставляем небольшой отступ. */
+.picture:not(:empty) {
+  margin: 9px auto;
+}
