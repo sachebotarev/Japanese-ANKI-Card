@@ -18,6 +18,7 @@
   /* Мобильная версия */
   --note-size: 16px;        /* Заметки на обороте */
   --note-spacing: 1.4;      /* Межстрочный интервал заметок */
+  --play-scale: 1.2;       /* Масштаб кнопок без изменения высоты панели */
   --play-size: 36px;        /* Размер значка воспроизведения */
   --tap-guard: 12px;       /* Защита сверху и снизу панели */
   --tap-size: 44px;         /* Область нажатия вокруг значка */
@@ -145,6 +146,8 @@ body.mobile:has(.jp-review) {
   z-index: 1;
   pointer-events: none;
   gap: var(--play-gap);
+  transform: scale(var(--play-scale));
+  transform-origin: center;
 }
 
 .mobile .jp-keys:empty {
